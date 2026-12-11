@@ -1,6 +1,21 @@
 # Change Log - @rushstack/debug-certificate-manager
 
-This log was last generated on Tue, 27 Oct 2026 00:20:25 GMT and should not be manually modified.
+This log was last generated on Wed, 09 Dec 2026 01:19:41 GMT and should not be manually modified.
+
+## 1.7.35
+Wed, 09 Dec 2026 01:19:41 GMT
+
+_Version update only_
+
+## 1.7.34
+Fri, 27 Nov 2026 02:53:51 GMT
+
+_Version update only_
+
+## 1.7.33
+Fri, 30 Oct 2026 21:34:21 GMT
+
+_Version update only_
 
 ## 1.7.32
 Tue, 27 Oct 2026 00:20:25 GMT

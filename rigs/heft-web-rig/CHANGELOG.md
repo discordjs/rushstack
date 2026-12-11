@@ -1,6 +1,23 @@
 # Change Log - @rushstack/heft-web-rig
 
-This log was last generated on Fri, 30 Oct 2026 06:31:27 GMT and should not be manually modified.
+This log was last generated on Wed, 09 Dec 2026 01:19:41 GMT and should not be manually modified.
+
+## 1.5.1
+Wed, 09 Dec 2026 01:19:41 GMT
+
+_Version update only_
+
+## 1.5.0
+Fri, 27 Nov 2026 02:53:51 GMT
+
+### Minor changes
+
+- Bump the webpack dependency to ~5.113.0.
+
+## 1.4.42
+Fri, 30 Oct 2026 21:34:21 GMT
+
+_Version update only_
 
 ## 1.4.41
 Fri, 30 Oct 2026 06:31:27 GMT

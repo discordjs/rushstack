@@ -1,6 +1,21 @@
 # Change Log - @rushstack/heft-jest-plugin
 
-This log was last generated on Tue, 27 Oct 2026 00:20:25 GMT and should not be manually modified.
+This log was last generated on Wed, 09 Dec 2026 01:19:41 GMT and should not be manually modified.
+
+## 2.0.24
+Wed, 09 Dec 2026 01:19:41 GMT
+
+_Version update only_
+
+## 2.0.23
+Fri, 27 Nov 2026 02:53:51 GMT
+
+_Version update only_
+
+## 2.0.22
+Fri, 30 Oct 2026 21:34:21 GMT
+
+_Version update only_
 
 ## 2.0.21
 Tue, 27 Oct 2026 00:20:25 GMT

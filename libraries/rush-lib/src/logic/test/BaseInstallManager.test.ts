@@ -18,6 +18,7 @@ import { RushGlobalFolder } from '../../api/RushGlobalFolder';
 import type { Subspace } from '../../api/Subspace';
 import type { PnpmOptionsConfiguration } from '../pnpm/PnpmOptionsConfiguration';
 import * as npmrcUtilities from '../../utilities/npmrcUtilities';
+import { EnvironmentConfiguration, EnvironmentVariableNames } from '../../api/EnvironmentConfiguration';
 
 class FakeBaseInstallManager extends BaseInstallManager {
   public constructor(
@@ -55,6 +56,10 @@ class FakeBaseInstallManager extends BaseInstallManager {
 
 describe('BaseInstallManager Test', () => {
   const rushGlobalFolder: RushGlobalFolder = new RushGlobalFolder();
+
+  afterEach(() => {
+    EnvironmentConfiguration.reset();
+  });
 
   it('pnpm version in 6.32.12 - 6.33.x || 7.0.1 - 7.8.x should output warning', () => {
     const rushJsonFilePnpmV6: string = path.resolve(__dirname, 'ignoreCompatibilityDb/rush1.json');
@@ -141,6 +146,152 @@ describe('BaseInstallManager Test', () => {
       );
     }
   });
+
+  it('passes --store when RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE is used with a local PNPM store', () => {
+    const originalPnpmGlobalVirtualStore: string | undefined =
+      process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE];
+    const originalPnpmStorePath: string | undefined =
+      process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH];
+    try {
+      process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE] = '1';
+      delete process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH];
+      EnvironmentConfiguration.reset();
+
+      const rushJsonFile: string = path.resolve(__dirname, 'ignoreCompatibilityDb/rush3.json');
+      const rushConfiguration: RushConfiguration = RushConfiguration.loadFromConfigurationFile(rushJsonFile);
+      const purgeManager: typeof PurgeManager.prototype = new PurgeManager(
+        rushConfiguration,
+        rushGlobalFolder
+      );
+      const options: IInstallManagerOptions = {
+        subspace: rushConfiguration.defaultSubspace
+      } as IInstallManagerOptions;
+      const fakeBaseInstallManager: FakeBaseInstallManager = new FakeBaseInstallManager(
+        rushConfiguration,
+        rushGlobalFolder,
+        purgeManager,
+        options
+      );
+
+      const args: string[] = [];
+      fakeBaseInstallManager.pushConfigurationArgs(args, options, rushConfiguration.defaultSubspace);
+
+      expect(rushConfiguration.pnpmOptions.pnpmStore).toEqual('local');
+      expect(rushConfiguration.pnpmOptions.pnpmStorePath).not.toEqual('');
+      expect(args).toContain('--store');
+      expect(args).toContain(rushConfiguration.pnpmOptions.pnpmStorePath);
+    } finally {
+      if (originalPnpmGlobalVirtualStore === undefined) {
+        delete process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE];
+      } else {
+        process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE] =
+          originalPnpmGlobalVirtualStore;
+      }
+      if (originalPnpmStorePath === undefined) {
+        delete process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH];
+      } else {
+        process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH] = originalPnpmStorePath;
+      }
+      EnvironmentConfiguration.reset();
+    }
+  });
+
+  it('does not pass --store when RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE is used with a global PNPM store', () => {
+    const originalPnpmGlobalVirtualStore: string | undefined =
+      process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE];
+    const originalPnpmStorePath: string | undefined =
+      process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH];
+    try {
+      process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE] = '1';
+      delete process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH];
+      EnvironmentConfiguration.reset();
+
+      const rushJsonFile: string = path.resolve(__dirname, '../../api/test/repo/rush-pnpm-global.json');
+      const rushConfiguration: RushConfiguration = RushConfiguration.loadFromConfigurationFile(rushJsonFile);
+      const purgeManager: typeof PurgeManager.prototype = new PurgeManager(
+        rushConfiguration,
+        rushGlobalFolder
+      );
+      const options: IInstallManagerOptions = {
+        subspace: rushConfiguration.defaultSubspace
+      } as IInstallManagerOptions;
+      const fakeBaseInstallManager: FakeBaseInstallManager = new FakeBaseInstallManager(
+        rushConfiguration,
+        rushGlobalFolder,
+        purgeManager,
+        options
+      );
+
+      const args: string[] = [];
+      fakeBaseInstallManager.pushConfigurationArgs(args, options, rushConfiguration.defaultSubspace);
+
+      expect(rushConfiguration.pnpmOptions.pnpmStore).toEqual('global');
+      expect(rushConfiguration.pnpmOptions.pnpmStorePath).toEqual('');
+      expect(args).not.toContain('--store');
+    } finally {
+      if (originalPnpmGlobalVirtualStore === undefined) {
+        delete process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE];
+      } else {
+        process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE] =
+          originalPnpmGlobalVirtualStore;
+      }
+      if (originalPnpmStorePath === undefined) {
+        delete process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH];
+      } else {
+        process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH] = originalPnpmStorePath;
+      }
+      EnvironmentConfiguration.reset();
+    }
+  });
+
+  it('passes --store when RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE uses an explicit PNPM store path', () => {
+    const originalPnpmGlobalVirtualStore: string | undefined =
+      process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE];
+    const originalPnpmStorePath: string | undefined =
+      process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH];
+    try {
+      const expectedStorePath: string = path.resolve('/var/temp/pnpm-store');
+      process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE] = '1';
+      process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH] = expectedStorePath;
+      EnvironmentConfiguration.reset();
+
+      const rushJsonFile: string = path.resolve(__dirname, 'ignoreCompatibilityDb/rush3.json');
+      const rushConfiguration: RushConfiguration = RushConfiguration.loadFromConfigurationFile(rushJsonFile);
+      const purgeManager: typeof PurgeManager.prototype = new PurgeManager(
+        rushConfiguration,
+        rushGlobalFolder
+      );
+      const options: IInstallManagerOptions = {
+        subspace: rushConfiguration.defaultSubspace
+      } as IInstallManagerOptions;
+      const fakeBaseInstallManager: FakeBaseInstallManager = new FakeBaseInstallManager(
+        rushConfiguration,
+        rushGlobalFolder,
+        purgeManager,
+        options
+      );
+
+      const args: string[] = [];
+      fakeBaseInstallManager.pushConfigurationArgs(args, options, rushConfiguration.defaultSubspace);
+
+      expect(rushConfiguration.pnpmOptions.pnpmStorePath).toEqual(expectedStorePath);
+      expect(args).toContain('--store');
+      expect(args).toContain(expectedStorePath);
+    } finally {
+      if (originalPnpmGlobalVirtualStore === undefined) {
+        delete process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE];
+      } else {
+        process.env[EnvironmentVariableNames.RUSH_PNPM_ENABLE_GLOBAL_VIRTUAL_STORE] =
+          originalPnpmGlobalVirtualStore;
+      }
+      if (originalPnpmStorePath === undefined) {
+        delete process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH];
+      } else {
+        process.env[EnvironmentVariableNames.RUSH_PNPM_STORE_PATH] = originalPnpmStorePath;
+      }
+      EnvironmentConfiguration.reset();
+    }
+  });
 });
 
 describe('PNPM configuration arguments', () => {
@@ -148,10 +299,16 @@ describe('PNPM configuration arguments', () => {
     jest.restoreAllMocks();
   });
 
+  interface IConfigurationArgsScenario {
+    frozenLockfileForInstall?: boolean;
+    hasInjectedDependencies?: boolean;
+  }
+
   function getConfigurationArgs(
     pnpmVersion: string,
     npmrcSettings: boolean,
-    pnpmOptions: Partial<Pick<PnpmOptionsConfiguration, 'autoInstallPeers' | 'resolutionMode'>> = {}
+    pnpmOptions: Partial<Pick<PnpmOptionsConfiguration, 'autoInstallPeers' | 'resolutionMode'>> = {},
+    { frozenLockfileForInstall = false, hasInjectedDependencies = false }: IConfigurationArgsScenario = {}
   ): { args: string[]; warnings: string } {
     jest.spyOn(npmrcUtilities, 'isVariableSetInNpmrcFile').mockReturnValue(npmrcSettings);
     const terminalProvider: StringBufferTerminalProvider = new StringBufferTerminalProvider();
@@ -162,18 +319,41 @@ describe('PNPM configuration arguments', () => {
         isPnpm: true,
         packageManagerToolVersion: pnpmVersion,
         pnpmOptions: { pnpmStore: 'global', pnpmStorePath: '/repo/common/temp/pnpm-store', ...pnpmOptions },
-        experimentsConfiguration: { configuration: {} }
+        experimentsConfiguration: {
+          configuration: { usePnpmFrozenLockfileForRushInstall: frozenLockfileForInstall }
+        }
       },
       _terminal: new Terminal(terminalProvider)
     });
     const args: string[] = [];
     manager.pushConfigurationArgs(
       args,
-      { pnpmFilterArgumentValues: [] } as unknown as IInstallManagerOptions,
-      { getSubspaceConfigFolderPath: () => '/repo/common/config/rush' } as Subspace
+      { pnpmFilterArgumentValues: [], allowShrinkwrapUpdates: false } as unknown as IInstallManagerOptions,
+      {
+        getSubspaceConfigFolderPath: () => '/repo/common/config/rush',
+        getPackageJsonInjectedDependenciesHash: () => (hasInjectedDependencies ? 'hash' : undefined)
+      } as unknown as Subspace
     );
     return { args, warnings: terminalProvider.getWarningOutput() };
   }
+
+  it.each([
+    ['10.27.0', true, ['--frozen-lockfile']],
+    ['12.10.1', false, ['--frozen-lockfile']],
+    ['12.10.1', true, ['--no-frozen-lockfile', '--prefer-frozen-lockfile']]
+  ])(
+    'passes lockfile flags for install with PNPM %s and injected dependencies=%s',
+    (pnpmVersion: string, hasInjectedDependencies: boolean, expectedFlags: string[]) => {
+      const { args } = getConfigurationArgs(
+        pnpmVersion,
+        false,
+        {},
+        { frozenLockfileForInstall: true, hasInjectedDependencies }
+      );
+
+      expect(args.filter((arg) => arg.includes('frozen-lockfile'))).toEqual(expectedFlags);
+    }
+  );
 
   it.each(['8.14.0', '12.11.2'])(
     'uses Rush defaults when settings are absent with PNPM %s',
